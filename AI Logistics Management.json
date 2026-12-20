@@ -1,0 +1,440 @@
+{
+  "name": "AI Logistics Management",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "becc43b2-8f50-4c61-99fd-b2e443e35b38",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        96
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a1111111-1111-4111-8111-111111111111",
+              "name": "shipmentId",
+              "value": "SHIP-1002",
+              "type": "string"
+            },
+            {
+              "id": "a2222222-2222-4222-8222-222222222222",
+              "name": "customerName",
+              "value": "Rahul Sharma",
+              "type": "string"
+            },
+            {
+              "id": "a3333333-3333-4333-8333-333333333333",
+              "name": "customerEmail",
+              "value": "customer@example.com",
+              "type": "string"
+            },
+            {
+              "id": "a4444444-4444-4444-8444-444444444444",
+              "name": "origin",
+              "value": "Nagpur",
+              "type": "string"
+            },
+            {
+              "id": "a5555555-5555-4555-8555-555555555555",
+              "name": "destination",
+              "value": "Mumbai",
+              "type": "string"
+            },
+            {
+              "id": "a6666666-6666-4666-8666-666666666666",
+              "name": "expectedDeliveryDate",
+              "value": "2025-12-25",
+              "type": "string"
+            },
+            {
+              "id": "a7777777-7777-4777-8777-777777777777",
+              "name": "shipmentStatus",
+              "value": "In Transit",
+              "type": "string"
+            },
+            {
+              "id": "a8888888-8888-4888-8888-888888888888",
+              "name": "courierPartner",
+              "value": "Demo Express",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "1f106dce-7340-4ac0-a5c4-8559b5f50c53",
+      "name": "Shipment Details",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        224,
+        96
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const shipment = $input.first().json;\nconst today = new Date();\ntoday.setHours(0, 0, 0, 0);\nconst expected = new Date(shipment.expectedDeliveryDate + 'T00:00:00');\nlet deliveryStatus = 'On Time';\nlet daysLate = 0;\nif (shipment.shipmentStatus.toLowerCase() === 'delivered') {\n  deliveryStatus = 'Delivered';\n} else if (!Number.isNaN(expected.getTime()) && today > expected) {\n  deliveryStatus = 'Delayed';\n  daysLate = Math.floor((today - expected) / 86400000);\n}\nreturn [{ json: { ...shipment, deliveryStatus, daysLate, checkedAt: new Date().toISOString(), priority: deliveryStatus === 'Delayed' ? 'High' : 'Normal' } }];"
+      },
+      "id": "8b0509a7-d4b6-496a-aadd-6ebc599e0e96",
+      "name": "Calculate Delivery Status",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        448,
+        96
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "b1111111-1111-4111-8111-111111111111",
+              "leftValue": "={{ $json.deliveryStatus }}",
+              "rightValue": "Delayed",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "ee9dd1a9-3d01-4749-b037-3eca2a4210c6",
+      "name": "Is Shipment Delayed?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        672,
+        96
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "c1111111-1111-4111-8111-111111111111",
+              "name": "alertType",
+              "value": "Delivery Delay Alert",
+              "type": "string"
+            },
+            {
+              "id": "c2222222-2222-4222-8222-222222222222",
+              "name": "actionRequired",
+              "value": "Contact courier partner and inform the customer about the delay.",
+              "type": "string"
+            },
+            {
+              "id": "c3333333-3333-4333-8333-333333333333",
+              "name": "priority",
+              "value": "High",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "e39a97fe-344d-41b8-9f1e-0962567a43ba",
+      "name": "Prepare Delay Alert",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        896,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "d1111111-1111-4111-8111-111111111111",
+              "name": "alertType",
+              "value": "Shipment Status Update",
+              "type": "string"
+            },
+            {
+              "id": "d2222222-2222-4222-8222-222222222222",
+              "name": "actionRequired",
+              "value": "Continue tracking the shipment and update its status when it changes.",
+              "type": "string"
+            },
+            {
+              "id": "d3333333-3333-4333-8333-333333333333",
+              "name": "priority",
+              "value": "Normal",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "e2c30bdf-5ea2-49ea-ac84-04a196978a43",
+      "name": "Prepare Normal Update",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        896,
+        192
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1aChMU5qOSTDFMRumt0OxsZElCNyiFVggK-RzRuAyl-o",
+          "mode": "list",
+          "cachedResultName": "aditya rokade ",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1aChMU5qOSTDFMRumt0OxsZElCNyiFVggK-RzRuAyl-o/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 552821746,
+          "mode": "list",
+          "cachedResultName": "Sheet6",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1aChMU5qOSTDFMRumt0OxsZElCNyiFVggK-RzRuAyl-o/edit#gid=552821746"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1120,
+        192
+      ],
+      "id": "4a91659c-011c-4682-b7e6-40a56cbc161c",
+      "name": "Append row in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "h3VMSJPDkBltzff2",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1aChMU5qOSTDFMRumt0OxsZElCNyiFVggK-RzRuAyl-o",
+          "mode": "list",
+          "cachedResultName": "aditya rokade ",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1aChMU5qOSTDFMRumt0OxsZElCNyiFVggK-RzRuAyl-o/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1236916403,
+          "mode": "list",
+          "cachedResultName": "Sheet5",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1aChMU5qOSTDFMRumt0OxsZElCNyiFVggK-RzRuAyl-o/edit#gid=1236916403"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1120,
+        0
+      ],
+      "id": "bd5ea81e-9764-4dfa-a3f3-bf0b31c60013",
+      "name": "Append row in sheet1",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "h3VMSJPDkBltzff2",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "adityarokade2004@gmail.com",
+        "subject": "Shipment Delivery Delay Alert",
+        "message": "=<h2>Shipment Delay Alert</h2>  <p>Hello {{ $json.customerName }},</p>  <p>We regret to inform you that your shipment has been delayed.</p>  <p><b>Shipment ID:</b> {{ $json.shipmentId }}</p> <p><b>Origin:</b> {{ $json.origin }}</p> <p><b>Destination:</b> {{ $json.destination }}</p> <p><b>Current Status:</b> {{ $json.shipmentStatus }}</p>  <p>Our logistics team is working to resolve this issue.</p>  <p>Thank you for your patience.</p>  <p>Regards,<br>Logistics Management Team</p>",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.3,
+      "position": [
+        1344,
+        0
+      ],
+      "id": "4fc54a9c-5ddf-4a0f-bc51-5aed1ac63de0",
+      "name": "Send a message",
+      "webhookId": "6b328c2b-69d8-452d-ba74-78aef05fc8a1",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "WEO7xnBf5SZ6NsP2",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "adityarokade2004@gmail.com",
+        "subject": "=Your Shipment Status Update ",
+        "message": "=<h2>Shipment Status Update</h2>  <p>Hello {{ $json.customerName }},</p>  <p>Your shipment is currently being processed.</p>  <p><b>Shipment ID:</b> {{ $json.shipmentId }}</p>  <p><b>Origin:</b> {{ $json.origin }}</p>  <p><b>Destination:</b> {{ $json.destination }}</p>  <p><b>Status:</b> {{ $json.shipmentStatus }}</p>  <p><b>Expected Delivery:</b> {{ $json.expectedDeliveryDate }}</p>  <p>Thank you for choosing our logistics service.</p>  <p>Regards,<br>Logistics Management Team</p>",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.3,
+      "position": [
+        1344,
+        192
+      ],
+      "id": "996b42ca-19a1-4343-bc0f-1909cfcfa521",
+      "name": "Send a message1",
+      "webhookId": "a1d540b9-d4d5-4acf-b446-22822d9cd56e",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "WEO7xnBf5SZ6NsP2",
+          "name": "Gmail account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "Shipment Details",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Shipment Details": {
+      "main": [
+        [
+          {
+            "node": "Calculate Delivery Status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Calculate Delivery Status": {
+      "main": [
+        [
+          {
+            "node": "Is Shipment Delayed?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is Shipment Delayed?": {
+      "main": [
+        [
+          {
+            "node": "Prepare Delay Alert",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Prepare Normal Update",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Normal Update": {
+      "main": [
+        [
+          {
+            "node": "Append row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Delay Alert": {
+      "main": [
+        [
+          {
+            "node": "Append row in sheet1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append row in sheet1": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append row in sheet": {
+      "main": [
+        [
+          {
+            "node": "Send a message1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "c2a9c825-5fc6-4d8c-ab66-64be06aa184c",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "4894509123381504cfa6bb2028bcdde77c64aab6beb19aca5728ca6e916582c9"
+  },
+  "nodeGroups": [],
+  "id": "snCdIVsyg7nAUY4a",
+  "tags": []
+}
